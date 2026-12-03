@@ -72,6 +72,7 @@ path to take when the three values come from separate variables
                     [--timestamp-url <url> | --no-timestamp] \
                     [--max-parallel <N>] \
                     [--dump-cms <path>] \
+                    [--files-from <list>] \
                     <file.exe|file.dll> [<file.exe|file.dll> ...]
 
     $ aas-sign login [<region>:<account>:<profile>] \
@@ -99,6 +100,12 @@ production artifacts).
 `--dump-cms PATH` writes the raw DER-encoded CMS blob to a file for
 inspection (`openssl asn1parse -inform DER -in PATH`).  Only supported
 when signing a single file.
+
+`--files-from LIST` adds the files named in LIST, one path per line
+(empty lines skipped, CRLF accepted), to any given on the command line.
+Use it when there are too many files for one command line: on Windows a
+command line is at most 32,767 characters, which a few hundred long
+paths can exceed.  It may be repeated.
 
 ### Concurrency
 

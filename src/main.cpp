@@ -94,6 +94,10 @@ static void usage_full(const char *argv0)
         << "                       Trusted Signing certs are short-lived (days).\n"
         << "  --max-parallel N     Maximum concurrent sign operations when\n"
         << "                       signing multiple files.  Default: 8.\n"
+        << "  --files-from LIST    Also sign the files listed in LIST, one\n"
+        << "                       path per line (empty lines skipped).\n"
+        << "                       Avoids command-line length limits when\n"
+        << "                       signing many files.  May be repeated.\n"
         << "  --dump-cms FILE      Write raw CMS DER blob to FILE for debugging\n"
         << "                       (openssl asn1parse -inform DER).  Single-file\n"
         << "                       mode only.\n"
@@ -296,6 +300,30 @@ static SignResult sign_one_file(const std::string &file, const Config &cfg,
     return r;
 }
 
+// Append the paths listed in `list_path` to `files`: one per line, as
+// UTF-8.  A leading UTF-8 byte order mark and CRLF line endings are
+// accepted, and empty lines are skipped.  Other whitespace is kept,
+// since it can be part of a file name.
+static void append_file_list(const std::string &list_path,
+                             std::vector<std::string> &files)
+{
+    std::string text = platform::read_whole_file(list_path);
+    size_t start = 0;
+    if (text.compare(0, 3, "\xef\xbb\xbf") == 0)
+        start = 3;
+    while (start < text.size()) {
+        size_t end = text.find('\n', start);
+        if (end == std::string::npos)
+            end = text.size();
+        std::string line = text.substr(start, end - start);
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+        if (!line.empty())
+            files.push_back(std::move(line));
+        start = end + 1;
+    }
+}
+
 static int sign_main(int argc, char **argv)
 {
     Config cfg;
@@ -328,7 +356,15 @@ static int sign_main(int argc, char **argv)
             cfg.no_timestamp = true;
         else if (!strcmp(argv[i], "--max-parallel") && i + 1 < argc)
             max_parallel = std::max(1, atoi(argv[++i]));
-        else if (!strcmp(argv[i], "--help") || !strcmp(argv[i], "-h")) {
+        else if (!strcmp(argv[i], "--files-from") && i + 1 < argc) {
+            try {
+                append_file_list(argv[++i], files);
+            } catch (const std::exception &e) {
+                platform::write_stderr(std::string("error: --files-from: ") +
+                                       e.what() + "\n");
+                return 1;
+            }
+        } else if (!strcmp(argv[i], "--help") || !strcmp(argv[i], "-h")) {
             usage_full(argv[0]);
             return 0;
         } else if (!strcmp(argv[i], "--version")) {
@@ -453,7 +489,7 @@ static int sign_main(int argc, char **argv)
         require(!cfg.token.empty(),
                 "authentication -- pass --token, set $AZURE_ACCESS_TOKEN, "
                 "use --oidc-* (in CI), or run `aas-sign login` first");
-        require(!files.empty(),        "input file");
+        require(!files.empty(),        "input file (FILE or --files-from)");
         if (!ok) {
             usage_short(argv[0]);
             return 1;

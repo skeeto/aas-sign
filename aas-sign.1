@@ -162,6 +162,17 @@ Sign at most
 files concurrently.
 Default: 8.
 .TP
+.BI \-\-files\-from " list"
+Also sign the files named in
+.IR list ,
+one path per line.
+Empty lines are skipped, and lines may end in CRLF.
+Use it when there are too many files for one command line,
+such as on Windows, where a command line is at most 32,767 characters.
+May be given more than once, and combined with
+.I file
+arguments.
+.TP
 .BI \-\-dump\-cms " path"
 Also write the DER-encoded CMS signature to
 .I path

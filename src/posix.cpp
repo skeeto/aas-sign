@@ -611,6 +611,30 @@ void write_whole_file(const std::string &utf8_path,
         throw std::runtime_error(errno_msg("close", utf8_path));
 }
 
+std::string read_whole_file(const std::string &utf8_path)
+{
+    int fd = ::open(utf8_path.c_str(), O_RDONLY | O_CLOEXEC);
+    if (fd < 0)
+        throw std::runtime_error(errno_msg("open(read)", utf8_path));
+    std::string out;
+    char buf[65536];
+    for (;;) {
+        ssize_t n = ::read(fd, buf, sizeof(buf));
+        if (n < 0) {
+            if (errno == EINTR) continue;
+            int saved = errno;
+            ::close(fd);
+            errno = saved;
+            throw std::runtime_error(errno_msg("read", utf8_path));
+        }
+        if (n == 0)
+            break;
+        out.append(buf, size_t(n));
+    }
+    ::close(fd);
+    return out;
+}
+
 void atomic_write_private_file(const std::string &utf8_path,
                                const uint8_t *data, size_t len)
 {
