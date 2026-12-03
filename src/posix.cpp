@@ -635,6 +635,23 @@ std::string read_whole_file(const std::string &utf8_path)
     return out;
 }
 
+std::string read_stdin()
+{
+    std::string out;
+    char buf[65536];
+    for (;;) {
+        ssize_t n = ::read(STDIN_FILENO, buf, sizeof(buf));
+        if (n < 0) {
+            if (errno == EINTR) continue;
+            throw std::runtime_error(errno_msg("read", "standard input"));
+        }
+        if (n == 0)
+            break;
+        out.append(buf, size_t(n));
+    }
+    return out;
+}
+
 void atomic_write_private_file(const std::string &utf8_path,
                                const uint8_t *data, size_t len)
 {

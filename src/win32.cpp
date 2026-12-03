@@ -769,6 +769,30 @@ std::string read_whole_file(const std::string &utf8_path)
     return out;
 }
 
+std::string read_stdin()
+{
+    HANDLE h = GetStdHandle(STD_INPUT_HANDLE);
+    if (h == nullptr || h == INVALID_HANDLE_VALUE)
+        throw std::runtime_error("no standard input");
+    std::string out;
+    char buf[65536];
+    for (;;) {
+        DWORD got = 0;
+        if (!ReadFile(h, buf, DWORD(sizeof(buf)), &got, nullptr)) {
+            DWORD err = GetLastError();
+            // The writing end of a pipe closed: end of input.
+            if (err == ERROR_BROKEN_PIPE)
+                break;
+            throw std::runtime_error("ReadFile standard input: " +
+                                     win_error(err));
+        }
+        if (got == 0)
+            break;
+        out.append(buf, got);
+    }
+    return out;
+}
+
 void atomic_write_private_file(const std::string &utf8_path,
                                const uint8_t *data, size_t len)
 {

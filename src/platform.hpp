@@ -156,6 +156,10 @@ void write_whole_file(const std::string &utf8_path,
 // Throws on any error.  The UTF-8 path is transcoded as needed.
 std::string read_whole_file(const std::string &utf8_path);
 
+// Read standard input to end of file, as raw bytes.  Throws on any
+// error, or if there is no standard input.
+std::string read_stdin();
+
 // Atomically create or replace `utf8_path` with exactly `len` bytes of
 // `data`.  Written via a sibling tempfile + rename, so a concurrent
 // reader sees either the old contents or the new -- never a torn

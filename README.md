@@ -103,9 +103,10 @@ when signing a single file.
 
 `--files-from LIST` adds the files named in LIST, one path per line
 (empty lines skipped, CRLF accepted), to any given on the command line.
-Use it when there are too many files for one command line: on Windows a
-command line is at most 32,767 characters, which a few hundred long
-paths can exceed.  It may be repeated.
+Use it when there are too many files for one command line.  It may be
+repeated, and a LIST of `-` reads standard input:
+
+    $ find dist -name '*.exe' -o -name '*.dll' | aas-sign sign --files-from -
 
 ### Concurrency
 
