@@ -12,8 +12,18 @@ inputs:
     description: Certificate profile name
     required: true
   files:
-    description: Files to sign, one path per line
-    required: true
+    description: |
+      Files to sign, one path per line.  Given to aas-sign as a list file,
+      so any number of files works.  Either this or files-from (or both)
+      is required.
+    required: false
+    default: ""
+  files-from:
+    description: |
+      Path to a file that lists the files to sign, one path per line, such
+      as one written by an earlier step.
+    required: false
+    default: ""
   client-id:
     description: Azure app registration client ID (for GitHub OIDC federation).
     required: false
@@ -88,6 +98,7 @@ runs:
         INPUT_ACCOUNT:       ${{ inputs.account }}
         INPUT_PROFILE:       ${{ inputs.profile }}
         INPUT_FILES:         ${{ inputs.files }}
+        INPUT_FILES_FROM:    ${{ inputs.files-from }}
         INPUT_CLIENT_ID:     ${{ inputs.client-id }}
         INPUT_TENANT_ID:     ${{ inputs.tenant-id }}
         INPUT_TOKEN:         ${{ inputs.token }}
@@ -97,16 +108,27 @@ runs:
       run: |
         set -euo pipefail
 
-        # Parse multi-line `files` input, trim whitespace, skip blanks.
-        files=()
-        while IFS= read -r line; do
-          line="$(printf '%s' "${line}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
-          [ -z "${line}" ] && continue
-          files+=("${line}")
-        done <<< "${INPUT_FILES}"
+        # Write the multi-line `files` input to a list file, trimming
+        # whitespace and skipping blanks, and pass it with --files-from
+        # rather than as arguments: a few hundred long paths exceed
+        # Windows' 32,767-character command-line limit.
+        list_args=()
+        if [ -n "${INPUT_FILES}" ]; then
+          list="${RUNNER_TEMP}/aas-sign-files.txt"
+          : > "${list}"
+          while IFS= read -r line; do
+            line="$(printf '%s' "${line}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+            [ -z "${line}" ] && continue
+            printf '%s\n' "${line}" >> "${list}"
+          done <<< "${INPUT_FILES}"
+          list_args+=(--files-from "${list}")
+        fi
+        if [ -n "${INPUT_FILES_FROM}" ]; then
+          list_args+=(--files-from "${INPUT_FILES_FROM}")
+        fi
 
-        if [ ${#files[@]} -eq 0 ]; then
-          echo "::error::aas-sign: no files provided"
+        if [ ${#list_args[@]} -eq 0 ]; then
+          echo "::error::aas-sign: no files provided (set files or files-from)"
           exit 1
         fi
 
@@ -141,4 +163,4 @@ runs:
           args+=(--max-parallel "${INPUT_MAX_PARALLEL}")
         fi
 
-        aas-sign sign "${args[@]}" "${files[@]}"
+        aas-sign sign "${args[@]}" "${list_args[@]}"
