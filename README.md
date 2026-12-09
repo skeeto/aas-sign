@@ -103,6 +103,8 @@ when signing a single file.
 
 `--files-from LIST` adds the files named in LIST, one path per line
 (empty lines skipped, CRLF accepted), to any given on the command line.
+LIST is UTF-8, or UTF-16 with a byte order mark, as Windows PowerShell
+writes by default.
 Use it when there are too many files for one command line.  It may be
 repeated, and a LIST of `-` reads standard input:
 
@@ -186,7 +188,9 @@ is masked in the log.
 Provide `files`, `files-from`, or both.  The action hands `files` to
 aas-sign as a list file (`--files-from`), so it is not limited by the
 command-line length.  If an earlier step already wrote the list to a
-file, pass its path as `files-from` instead.
+file, pass its path as `files-from` instead.  On Windows runners,
+`files` may use Git Bash paths (`/d/a/...`), which the action converts,
+but a `files-from` list is read as-is and must hold Windows paths.
 
 ## Releases
 

@@ -46,7 +46,7 @@ with the `FetchContent_Declare` entries in the top-level
 
 ## Fuzzing
 
-Hand-rolled byte parsers (`pe.cpp`, `x509.cpp`, `tsa.cpp`) have
+Hand-rolled byte parsers (`pe.cpp`, `x509.cpp`, `tsa.cpp`, `filelist.cpp`) have
 libFuzzer harnesses under `fuzz/`.  Not built by default.  Clang
 only (libFuzzer ships with it), POSIX (Linux + macOS).  Applies
 ASan + UBSan and the matching stdlib debug mode
@@ -59,7 +59,7 @@ libc++):
     ./build-fuzz/fuzz_pe -dict=fuzz/pe.dict -max_total_time=60 fuzz/corpus/pe/
 
 Targets: `fuzz_pe`, `fuzz_x509_cert_id`, `fuzz_x509_split_certs`,
-`fuzz_der_tlv`, `fuzz_tsa_parse`.  Each harness catches
+`fuzz_der_tlv`, `fuzz_tsa_parse`, `fuzz_file_list`.  Each harness catches
 `std::exception` so the rejection path is not a finding; libFuzzer
 only flags sanitizer fires and real crashes.  We assume mbedTLS and
 nlohmann/json are fuzzed upstream.
@@ -73,6 +73,7 @@ Seed corpora and dictionaries live next to the harnesses:
 | `fuzz_x509_split_certs` | `fuzz/corpus/x509_split_certs/` | `fuzz/der.dict` |
 | `fuzz_der_tlv` | — | `fuzz/der.dict` |
 | `fuzz_tsa_parse` | — | `fuzz/der.dict` |
+| `fuzz_file_list` | `fuzz/corpus/file_list/` (CRLF, UTF-16LE/BE) | — |
 
 Without the seed corpus, `fuzz_pe` burns most of its budget failing
 the MZ/PE signature checks -- the provided stubs pass the
@@ -112,6 +113,7 @@ auth_laptop.cpp  Laptop-path OAuth login (browser + PKCE) + refresh cache;
 base64.cpp       Base64 / base64url encode/decode
 urlenc.cpp       RFC 3986 percent-encoder
 signer.cpp       Parse the `region:account:profile` signer tuple
+filelist.cpp     Parse `--files-from` lists (BOM sniffing, UTF-16 → UTF-8)
 platform.hpp     Platform abstraction interface (everything below)
 posix.cpp        POSIX impl: mbedTLS SHA-256, raw TLS HTTPS, TCP sockets,
                  open/pread/pwrite, /dev/urandom, xdg-open

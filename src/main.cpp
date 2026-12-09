@@ -2,6 +2,7 @@
 #include "auth_laptop.hpp"
 #include "azure.hpp"
 #include "cms.hpp"
+#include "filelist.hpp"
 #include "oidc.hpp"
 #include "pe.hpp"
 #include "platform.hpp"
@@ -30,6 +31,7 @@ static void usage_short(const char *argv0)
 {
     std::ostringstream os;
     os << "usage: " << argv0 << " sign [--as REGION:ACCOUNT:PROFILE] [options] FILE [FILE ...]\n"
+       << "       " << argv0 << " sign [--as REGION:ACCOUNT:PROFILE] [options] --files-from LIST\n"
        << "       " << argv0 << " login [REGION:ACCOUNT:PROFILE] [--tenant T] [--client-id C]\n"
        << "       " << argv0 << " logout\n"
        << "       " << argv0 << " config REGION:ACCOUNT:PROFILE\n"
@@ -95,8 +97,9 @@ static void usage_full(const char *argv0)
         << "  --max-parallel N     Maximum concurrent sign operations when\n"
         << "                       signing multiple files.  Default: 8.\n"
         << "  --files-from LIST    Also sign the files listed in LIST, one\n"
-        << "                       path per line (empty lines skipped), or\n"
-        << "                       on standard input if LIST is `-'.\n"
+        << "                       path per line (UTF-8, or UTF-16 with a\n"
+        << "                       BOM), or on standard input if LIST is\n"
+        << "                       `-'.\n"
         << "                       Avoids command-line length limits when\n"
         << "                       signing many files.  May be repeated.\n"
         << "  --dump-cms FILE      Write raw CMS DER blob to FILE for debugging\n"
@@ -302,29 +305,23 @@ static SignResult sign_one_file(const std::string &file, const Config &cfg,
 }
 
 // Append the paths listed in `list_path`, or on standard input if it
-// is "-", to `files`: one per line, as UTF-8.  A leading UTF-8 byte
-// order mark and CRLF line endings are accepted, and empty lines are
-// skipped.  Other whitespace is kept, since it can be part of a file
-// name.
+// is "-", to `files`.  See parse_file_list() for the format.
 static void append_file_list(const std::string &list_path,
                              std::vector<std::string> &files)
 {
-    std::string text = list_path == "-" ? platform::read_stdin()
-                                        : platform::read_whole_file(list_path);
-    size_t start = 0;
-    if (text.compare(0, 3, "\xef\xbb\xbf") == 0)
-        start = 3;
-    while (start < text.size()) {
-        size_t end = text.find('\n', start);
-        if (end == std::string::npos)
-            end = text.size();
-        std::string line = text.substr(start, end - start);
-        if (!line.empty() && line.back() == '\r')
-            line.pop_back();
-        if (!line.empty())
-            files.push_back(std::move(line));
-        start = end + 1;
+    bool is_stdin = list_path == "-";
+    std::string text = is_stdin ? platform::read_stdin()
+                                : platform::read_whole_file(list_path);
+    std::vector<std::string> listed;
+    try {
+        listed = parse_file_list(text);
+    } catch (const std::exception &e) {
+        throw std::runtime_error(
+            (is_stdin ? std::string("standard input") : list_path) +
+            ": " + e.what());
     }
+    for (auto &f : listed)
+        files.push_back(std::move(f));
 }
 
 static int sign_main(int argc, char **argv)
