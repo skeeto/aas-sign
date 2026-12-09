@@ -121,6 +121,13 @@ runs:
             [ -z "${line}" ] && continue
             printf '%s\n' "${line}" >> "${list}"
           done <<< "${INPUT_FILES}"
+          # As arguments, Git Bash paths (/d/a/...) were converted for
+          # aas-sign.exe automatically; in a list they must be
+          # converted explicitly.
+          if [ "${RUNNER_OS}" = Windows ]; then
+            cygpath -m -f "${list}" > "${list}.tmp"
+            mv "${list}.tmp" "${list}"
+          fi
           list_args+=(--files-from "${list}")
         fi
         if [ -n "${INPUT_FILES_FROM}" ]; then
