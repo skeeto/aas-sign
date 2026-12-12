@@ -214,7 +214,7 @@ to the platform API.
   STRING, not the OCTET STRING itself.
 - **Azure API**: `api-version=2022-06-15-preview`, poll with backoff,
   60s timeout.
-- **Default TSA**: `http://timestamp.acs.microsoft.com/timestamping/RFC3161`
+- **Default TSA**: `http://timestamp.acs.microsoft.com`
   (Microsoft's free service, colocated with Azure Trusted Signing).
   Plain HTTP -- integrity is guaranteed by the TSA's own signature.
 - **Transient network retry**: every public HTTPS/HTTP entry point

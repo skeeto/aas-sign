@@ -87,7 +87,8 @@ Authentication (first match wins): `--token`, `$AZURE_ACCESS_TOKEN`,
 `aas-sign login`.
 
 By default, the signature is timestamped against Microsoft's free TSA at
-`http://timestamp.acs.microsoft.com/timestamping/RFC3161`.  This is
+`http://timestamp.acs.microsoft.com`, the URL Microsoft documents (the
+older `/timestamping/RFC3161` path stopped answering on 2026-12-12).  This is
 **strongly recommended** because Azure Trusted Signing issues
 short-lived certificates (on the order of days); without a timestamp, the
 signature becomes invalid as soon as the signing cert expires.  A

@@ -25,7 +25,7 @@
 #include <vector>
 
 static const char DEFAULT_TSA_URL[] =
-    "http://timestamp.acs.microsoft.com/timestamping/RFC3161";
+    "http://timestamp.acs.microsoft.com";
 
 static void usage_short(const char *argv0)
 {
