@@ -41,7 +41,7 @@ inputs:
   version:
     description: aas-sign release tag to install
     required: false
-    default: v1.2.0
+    default: v1.2.1
   timestamp-url:
     description: RFC 3161 TSA URL (overrides aas-sign's built-in default)
     required: false
