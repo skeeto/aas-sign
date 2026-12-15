@@ -1,5 +1,6 @@
 #include "der.hpp"
 #include <algorithm>
+#include <cstdlib>
 #include <stdexcept>
 
 static void write_length(Bytes &out, size_t len)
@@ -106,7 +107,7 @@ Bytes der_oid(const char *dotted)
     const char *p = dotted;
     while (*p) {
         char *end;
-        components.push_back(strtoul(p, &end, 10));
+        components.push_back(std::strtoul(p, &end, 10));
         p = end;
         if (*p == '.') p++;
     }
